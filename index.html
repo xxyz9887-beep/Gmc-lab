@@ -6,16 +6,20 @@
   <title>GMC Miraj Lab Feed</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --primary: #0284c7;
-      --primary-dark: #0369a1;
+      --patho: #0284c7;
+      --patho-soft: #e0f2fe;
+      --biochem: #059669;
+      --biochem-soft: #d1fae5;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 115px; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 120px; }
 
     header {
       background: var(--card);
@@ -27,92 +31,191 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    header h1 { font-size: 1.08rem; font-weight: 700; color: var(--primary-dark); }
+    header h1 { font-size: 1.08rem; font-weight: 800; color: #0369a1; letter-spacing: -0.01em; }
     header span { font-size: 0.74rem; color: var(--muted); display: block; }
     .icon-btn {
-      background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 11px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 12px; font-size: 0.82rem; cursor: pointer; font-weight: 600; color: #334155;
     }
 
     .container { max-width: 720px; margin: 0 auto; padding: 14px; }
 
-    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
     .search-box {
       width: 100%; padding: 11px 14px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.95rem; background: var(--card);
-    }
-    .filter-row {
-      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      border-radius: 12px; font-size: 0.95rem; background: var(--card);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .ward-select {
-      flex: 1; min-width: 160px; padding: 8px 12px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.85rem; font-weight: 600; background: var(--card); color: var(--text);
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 12px; font-size: 0.88rem; font-weight: 600;
+      background: var(--card); color: var(--text);
     }
     .pill-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
     .pill {
-      padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
-      background: var(--card); font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--card); font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; color: #334155;
     }
-    .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .pill.active { background: var(--patho); color: white; border-color: var(--patho); }
 
     .count-bar { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
 
-    /* Single Patient Card */
+    /* Design 1: Clean Left-Accent Card */
     .patient-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 14px 12px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-left: 5px solid var(--patho);
     }
-    .card-top {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+    .patient-card.biochem {
+      border-left-color: var(--biochem);
     }
-    .patient-name { font-size: 1.02rem; font-weight: 700; color: #0f172a; line-height: 1.25; }
-    .ward-tag {
-      display: inline-block; background: #e0f2fe; color: #0369a1;
-      padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; margin-top: 4px; margin-right: 4px;
-    }
-    .dept-tag {
-      display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem;
-      font-weight: 700; text-transform: uppercase;
-    }
-    .badge-patho { background: #e0f2fe; color: #0369a1; }
-    .badge-biochem { background: #dcfce7; color: #166534; }
 
-    .values-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-      gap: 7px; margin-top: 8px; margin-bottom: 10px;
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+      margin-bottom: 7px;
     }
-    .val-item {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px;
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 11px;
     }
-    .val-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; text-transform: uppercase; display: block; }
-    .val-num { font-size: 0.88rem; color: #0f172a; font-weight: 700; margin-top: 1px; display: block; word-break: break-word; }
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .tag-ward { background: #e0f2fe; color: #0369a1; }
+    .tag-as { background: #f1f5f9; color: #334155; }
+    .tag-dept-patho { background: #dbeafe; color: #1e40af; }
+    .tag-dept-biochem { background: var(--biochem-soft); color: #065f46; }
+
+    .values-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .val-pill {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      min-width: 78px;
+    }
+    .val-main {
+      font-size: 0.86rem;
+      color: #0f172a;
+      font-weight: 500;
+    }
+    .val-main strong {
+      font-weight: 800;
+    }
+    .val-unit {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .other-line {
+      font-size: 0.83rem;
+      color: #334155;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .other-line span {
+      color: var(--muted);
+      font-weight: 600;
+    }
 
     .card-footer {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding-top: 8px; border-top: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 9px;
+      border-top: 1px solid #f1f5f9;
     }
-    .meta { font-size: 0.74rem; color: var(--muted); }
-    .photo-btn {
-      background: #f1f5f9; border: 1px solid var(--border); color: var(--primary-dark);
-      padding: 5px 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    .meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .action-btn {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .delete-btn {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     .fab {
-      position: fixed; bottom: 64px; right: 18px;
-      background: var(--primary); color: white; border: none; border-radius: 50px;
-      padding: 13px 20px; font-size: 0.92rem; font-weight: 700;
-      box-shadow: 0 4px 14px rgba(2,132,199,0.4); cursor: pointer; z-index: 30;
+      position: fixed;
+      bottom: 66px;
+      right: 18px;
+      background: var(--patho);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 13px 20px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+      cursor: pointer;
+      z-index: 30;
     }
 
     .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6);
-      z-index: 50; justify-content: center; align-items: center; padding: 16px;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
     }
     .modal-bg.open { display: flex; }
     .modal {
-      background: var(--card); border-radius: 14px; width: 100%; max-width: 480px;
-      max-height: 90vh; overflow-y: auto; padding: 18px;
+      background: var(--card);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
     }
     .modal h2 { font-size: 1.05rem; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
@@ -122,11 +225,11 @@
     }
     .btn {
       width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 700;
-      font-size: 0.92rem; cursor: pointer; background: var(--primary); color: white;
+      font-size: 0.92rem; cursor: pointer; background: var(--patho); color: white;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-secondary { background: #e2e8f0; color: var(--text); margin-top: 8px; }
-    .status { font-size: 0.82rem; margin-top: 8px; color: var(--primary-dark); font-weight: 500; }
+    .status { font-size: 0.82rem; margin-top: 8px; color: #0369a1; font-weight: 500; }
     .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.9rem; }
   </style>
 </head>
@@ -142,12 +245,10 @@
 
 <div class="container">
   <div class="controls">
-    <input type="text" id="searchInput" class="search-box" placeholder="Search patient name, ward, or no..." oninput="renderFeed()" />
-    <div class="filter-row">
-      <select id="wardFilter" class="ward-select" onchange="renderFeed()">
-        <option value="ALL">All Wards</option>
-      </select>
-    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="Search by patient name, ward, or no..." oninput="renderFeed()" />
+    <select id="wardFilter" class="ward-select" onchange="renderFeed()">
+      <option value="ALL">All Wards</option>
+    </select>
     <div class="pill-row">
       <button class="pill active" onclick="setDeptFilter('ALL', this)">All Labs</button>
       <button class="pill" onclick="setDeptFilter('Pathology', this)">Pathology (CBC / PT-INR)</button>
@@ -189,12 +290,12 @@
   </div>
 </div>
 
-<!-- API Key Modal (Only needed for interns who upload photos) -->
+<!-- API Key Modal -->
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
     <h2>Uploader AI Key (One-Time)</h2>
     <p style="font-size:0.8rem; color:#64748b; margin-bottom:12px;">
-      Viewing reports works automatically for everyone. Only interns uploading new photos need to paste the Gemini API key once.
+      Viewing and searching work automatically for everyone. Only interns uploading new photos need to paste the Gemini API key once.
     </p>
     <div class="form-group">
       <label>Gemini API Key</label>
@@ -216,7 +317,7 @@
 <script>
   const FIREBASE_URL = "https://gmc-lab-v-default-rtdb.firebaseio.com";
 
-  let allReports = [];
+  let allReportsMap = {};
   let allPatients = [];
   let activeDept = 'ALL';
 
@@ -252,7 +353,6 @@
     renderFeed();
   }
 
-  // Detects ditto marks like -||-, ||, |", ", etc.
   function isDittoMark(val) {
     if (!val) return true;
     const s = String(val).trim();
@@ -260,7 +360,6 @@
     return /^[-_=~"'\s|\/\\]+$/.test(s);
   }
 
-  // Cleans each register batch so ditto marks inherit the ward/A_S above
   function normalizeRows(rows) {
     let lastWard = '';
     let lastAS = '';
@@ -282,7 +381,6 @@
         lastAS = clean.A_S;
       }
 
-      // Normalize patient name key
       clean.Name = (clean.Name || clean['Name of Patient'] || clean.Patient || '').toString().trim();
       return clean;
     });
@@ -292,23 +390,29 @@
     allPatients = [];
     const wardSet = new Set();
 
-    allReports.forEach(rep => {
+    const entries = Object.entries(allReportsMap)
+      .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+
+    entries.forEach(([repKey, rep]) => {
+      if (!rep || !Array.isArray(rep.rows)) return;
       const cleanedRows = normalizeRows(rep.rows);
-      cleanedRows.forEach(row => {
+      cleanedRows.forEach((row, rowIndex) => {
+        if (row._deleted) return;
         if (row.Ward) wardSet.add(row.Ward.toUpperCase());
         allPatients.push({
           ...row,
-          _department: rep.department,
-          _date: rep.date,
-          _slot: rep.slot,
+          _repKey: repKey,
+          _rowIndex: rowIndex,
+          _department: rep.department || 'Pathology',
+          _date: rep.date || '',
+          _slot: rep.slot || '',
           _uploader: rep.uploader || 'Intern',
-          _timestamp: rep.timestamp,
+          _timestamp: rep.timestamp || 0,
           _imageData: rep.imageData || ''
         });
       });
     });
 
-    // Populate ward dropdown while preserving current selection
     const select = document.getElementById('wardFilter');
     const prevVal = select.value;
     const sortedWards = Array.from(wardSet).sort();
@@ -322,11 +426,11 @@
     try {
       const res = await fetch(`${FIREBASE_URL}/reports.json`);
       const data = await res.json();
-      allReports = data ? Object.values(data).sort((a, b) => b.timestamp - a.timestamp) : [];
+      allReportsMap = data || {};
       buildPatientList();
       syncEl.innerText = 'Live Firebase Sync Active';
     } catch (e) {
-      syncEl.innerText = 'Connection error — pull to refresh';
+      syncEl.innerText = 'Connection error — refresh page';
     }
     renderFeed();
   }
@@ -351,9 +455,9 @@
     });
   }
 
-  function valBox(label, value) {
+  function valPill(label, value, unit = '') {
     if (!value || value === '-') return '';
-    return `<div class="val-item"><span class="val-label">${label}</span><span class="val-num">${value}</span></div>`;
+    return `<div class="val-pill"><span class="val-main">${label}: <strong>${value}</strong></span>${unit ? `<span class="val-unit">${unit}</span>` : ''}</div>`;
   }
 
   function renderFeed() {
@@ -371,45 +475,77 @@
     }
 
     feed.innerHTML = filtered.map((p, idx) => {
-      const badgeClass = p._department === 'Pathology' ? 'badge-patho' : 'badge-biochem';
+      const isBiochem = p._department === 'Biochemistry';
+      const deptLabel = isBiochem
+        ? `Biochemistry${p.Invest ? ' · ' + p.Invest : ''}`
+        : `Pathology${p.Invest ? ' · ' + p.Invest : ''}`;
 
-      const valuesHtml = p._department === 'Pathology'
+      const pillsHtml = isBiochem
         ? [
-            valBox('Invest', p.Invest),
-            valBox('Hb gms%', p.Hb),
-            valBox('Total Count', p.Total_Count),
-            valBox('Poly', p.Poly),
-            valBox('Platelet', p.Platelet_Count),
-            valBox('PT / BG / HCT / ESR', p.Other)
+            valPill('Bilirubin', p.Bilirubin),
+            valPill('SGOT/SGPT', p.SGOT_SGPT),
+            valPill('Urea/Creat', p.Urea_Creat),
+            valPill('Electrolytes', p.Electrolytes)
           ].join('')
         : [
-            valBox('Bilirubin', p.Bilirubin),
-            valBox('SGOT / SGPT', p.SGOT_SGPT),
-            valBox('Urea / Creat', p.Urea_Creat),
-            valBox('Electrolytes', p.Electrolytes)
+            valPill('Hb', p.Hb, 'gms%'),
+            valPill('TLC', p.Total_Count),
+            valPill('Poly', p.Poly),
+            valPill('Plt', p.Platelet_Count, 'Lakhs/cumm')
           ].join('');
 
-      const noPrefix = p.No ? `#${p.No} • ` : '';
-      const wardBadge = p.Ward ? `<span class="ward-tag">${p.Ward}</span>` : '';
-      const asBadge = p.A_S ? `<span class="ward-tag" style="background:#f1f5f9;color:#334155;">${p.A_S}</span>` : '';
+      const noPrefix = p.No ? `#${p.No} · ` : '';
+      const wardTag = p.Ward ? `<span class="tag tag-ward">${p.Ward}</span>` : '';
+      const asTag = p.A_S ? `<span class="tag tag-as">${p.A_S}</span>` : '';
+      const deptTag = `<span class="tag ${isBiochem ? 'tag-dept-biochem' : 'tag-dept-patho'}">${deptLabel}</span>`;
+      const otherHtml = p.Other && p.Other !== '-' ? `<div class="other-line"><span>Other:</span> ${p.Other}</div>` : '';
 
       return `
-        <div class="patient-card">
-          <div class="card-top">
-            <div>
-              <div class="patient-name">${noPrefix}${p.Name || 'Unknown Patient'}</div>
-              <div>${wardBadge}${asBadge}</div>
-            </div>
-            <span class="dept-tag ${badgeClass}">${p._department}</span>
-          </div>
-          <div class="values-grid">${valuesHtml}</div>
+        <div class="patient-card ${isBiochem ? 'biochem' : ''}">
+          <div class="card-title">${noPrefix}${p.Name || 'Unknown Patient'}</div>
+          <div class="tag-row">${wardTag}${asTag}${deptTag}</div>
+          ${pillsHtml ? `<div class="values-row">${pillsHtml}</div>` : ''}
+          ${otherHtml}
           <div class="card-footer">
-            <div class="meta"><b>${p._slot || ''}</b> • ${p._date || ''} • By ${p._uploader}</div>
-            ${p._imageData ? `<button class="photo-btn" onclick="viewPhoto(${idx})">View Photo</button>` : ''}
+            <div class="meta">${p._uploader}${p._slot ? ' · ' + p._slot : ''}${p._date ? ' · ' + p._date : ''}</div>
+            <div class="actions">
+              ${p._imageData ? `<button class="action-btn" onclick="viewPhoto(${idx})">View Photo</button>` : ''}
+              <button class="delete-btn" onclick="deleteEntry('${p._repKey}', ${p._rowIndex}, ${idx})">Delete</button>
+            </div>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  async function deleteEntry(repKey, rowIndex, filteredIdx) {
+    const filtered = getFilteredPatients();
+    const patient = filtered[filteredIdx];
+    const name = patient?.Name || 'this patient';
+
+    if (!confirm(`Delete ${name}'s entry?`)) return;
+
+    const rep = allReportsMap[repKey];
+    if (!rep || !Array.isArray(rep.rows)) return;
+
+    const updatedRows = rep.rows.filter((_, i) => i !== rowIndex);
+
+    try {
+      if (updatedRows.length === 0) {
+        const res = await fetch(`${FIREBASE_URL}/reports/${repKey}.json`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Delete failed');
+      } else {
+        const res = await fetch(`${FIREBASE_URL}/reports/${repKey}/rows.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedRows)
+        });
+        if (!res.ok) throw new Error('Delete failed');
+      }
+      await loadReports();
+    } catch (err) {
+      alert('Could not delete entry: ' + err.message);
+    }
   }
 
   function viewPhoto(idx) {
