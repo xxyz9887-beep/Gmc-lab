@@ -35,12 +35,19 @@
       padding: 7px 11px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
     }
 
-    .container { max-width: 900px; margin: 0 auto; padding: 14px; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
 
     .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
     .search-box {
       width: 100%; padding: 11px 14px; border: 1px solid var(--border);
       border-radius: 10px; font-size: 0.95rem; background: var(--card);
+    }
+    .filter-row {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    }
+    .ward-select {
+      flex: 1; min-width: 160px; padding: 8px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.85rem; font-weight: 600; background: var(--card); color: var(--text);
     }
     .pill-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
     .pill {
@@ -49,29 +56,46 @@
     }
     .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
 
-    .card {
+    .count-bar { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+    /* Single Patient Card */
+    .patient-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     }
-    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 8px; }
-    .badge {
+    .card-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+    }
+    .patient-name { font-size: 1.02rem; font-weight: 700; color: #0f172a; line-height: 1.25; }
+    .ward-tag {
+      display: inline-block; background: #e0f2fe; color: #0369a1;
+      padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; margin-top: 4px; margin-right: 4px;
+    }
+    .dept-tag {
       display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem;
       font-weight: 700; text-transform: uppercase;
     }
     .badge-patho { background: #e0f2fe; color: #0369a1; }
     .badge-biochem { background: #dcfce7; color: #166534; }
-    .meta { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
 
-    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 6px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 640px; }
-    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; text-align: left; vertical-align: top; white-space: nowrap; }
-    th { background: #f1f5f9; font-weight: 700; color: #1e293b; font-size: 0.74rem; }
-    td.name-col { font-weight: 600; white-space: normal; min-width: 130px; }
-    td.extra-col { white-space: normal; min-width: 120px; color: #334155; }
+    .values-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 7px; margin-top: 8px; margin-bottom: 10px;
+    }
+    .val-item {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px;
+    }
+    .val-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; text-transform: uppercase; display: block; }
+    .val-num { font-size: 0.88rem; color: #0f172a; font-weight: 700; margin-top: 1px; display: block; word-break: break-word; }
 
+    .card-footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-top: 8px; border-top: 1px solid #f1f5f9;
+    }
+    .meta { font-size: 0.74rem; color: var(--muted); }
     .photo-btn {
       background: #f1f5f9; border: 1px solid var(--border); color: var(--primary-dark);
-      padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+      padding: 5px 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
 
     .fab {
@@ -119,12 +143,18 @@
 <div class="container">
   <div class="controls">
     <input type="text" id="searchInput" class="search-box" placeholder="Search patient name, ward, or no..." oninput="renderFeed()" />
+    <div class="filter-row">
+      <select id="wardFilter" class="ward-select" onchange="renderFeed()">
+        <option value="ALL">All Wards</option>
+      </select>
+    </div>
     <div class="pill-row">
-      <button class="pill active" onclick="setFilter('ALL', this)">All Labs</button>
-      <button class="pill" onclick="setFilter('Pathology', this)">Pathology (CBC / PT-INR)</button>
-      <button class="pill" onclick="setFilter('Biochemistry', this)">Biochemistry (LFT / RFT)</button>
+      <button class="pill active" onclick="setDeptFilter('ALL', this)">All Labs</button>
+      <button class="pill" onclick="setDeptFilter('Pathology', this)">Pathology (CBC / PT-INR)</button>
+      <button class="pill" onclick="setDeptFilter('Biochemistry', this)">Biochemistry (LFT / RFT)</button>
     </div>
   </div>
+  <div class="count-bar" id="countBar"></div>
   <div id="feed"></div>
 </div>
 
@@ -186,30 +216,9 @@
 <script>
   const FIREBASE_URL = "https://gmc-lab-v-default-rtdb.firebaseio.com";
 
-  const PATHO_COLS = [
-    { key: "No", label: "No." },
-    { key: "Ward", label: "Ward" },
-    { key: "A_S", label: "A/S" },
-    { key: "Name", label: "Name of Patient" },
-    { key: "Invest", label: "Invest" },
-    { key: "Hb", label: "Hb gms%" },
-    { key: "Total_Count", label: "Total Count" },
-    { key: "Poly", label: "Poly" },
-    { key: "Platelet_Count", label: "Platelet Count" },
-    { key: "Other", label: "PT / BG / HCT / ESR" }
-  ];
-
-  const BIOCHEM_COLS = [
-    { key: "Ward", label: "Ward" },
-    { key: "Name", label: "Name of Patient" },
-    { key: "Bilirubin", label: "Bilirubin" },
-    { key: "SGOT_SGPT", label: "SGOT / SGPT" },
-    { key: "Urea_Creat", label: "Urea / Creat" },
-    { key: "Electrolytes", label: "Electrolytes" }
-  ];
-
-  let reports = [];
-  let activeFilter = 'ALL';
+  let allReports = [];
+  let allPatients = [];
+  let activeDept = 'ALL';
 
   function getApiKey() {
     return localStorage.getItem('gmc_api_key') || '';
@@ -236,11 +245,76 @@
     document.getElementById(id).classList.remove('open');
   }
 
-  function setFilter(val, el) {
-    activeFilter = val;
+  function setDeptFilter(val, el) {
+    activeDept = val;
     document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
     el.classList.add('active');
     renderFeed();
+  }
+
+  // Detects ditto marks like -||-, ||, |", ", etc.
+  function isDittoMark(val) {
+    if (!val) return true;
+    const s = String(val).trim();
+    if (!s || s === '-' || s === '--') return true;
+    return /^[-_=~"'\s|\/\\]+$/.test(s);
+  }
+
+  // Cleans each register batch so ditto marks inherit the ward/A_S above
+  function normalizeRows(rows) {
+    let lastWard = '';
+    let lastAS = '';
+    return (rows || []).map(row => {
+      const clean = { ...row };
+      const rawWard = clean.Ward ?? clean.ward ?? '';
+      if (isDittoMark(rawWard)) {
+        clean.Ward = lastWard;
+      } else {
+        clean.Ward = String(rawWard).trim();
+        lastWard = clean.Ward;
+      }
+
+      const rawAS = clean.A_S ?? clean['A/S'] ?? '';
+      if (isDittoMark(rawAS)) {
+        clean.A_S = lastAS;
+      } else {
+        clean.A_S = String(rawAS).trim();
+        lastAS = clean.A_S;
+      }
+
+      // Normalize patient name key
+      clean.Name = (clean.Name || clean['Name of Patient'] || clean.Patient || '').toString().trim();
+      return clean;
+    });
+  }
+
+  function buildPatientList() {
+    allPatients = [];
+    const wardSet = new Set();
+
+    allReports.forEach(rep => {
+      const cleanedRows = normalizeRows(rep.rows);
+      cleanedRows.forEach(row => {
+        if (row.Ward) wardSet.add(row.Ward.toUpperCase());
+        allPatients.push({
+          ...row,
+          _department: rep.department,
+          _date: rep.date,
+          _slot: rep.slot,
+          _uploader: rep.uploader || 'Intern',
+          _timestamp: rep.timestamp,
+          _imageData: rep.imageData || ''
+        });
+      });
+    });
+
+    // Populate ward dropdown while preserving current selection
+    const select = document.getElementById('wardFilter');
+    const prevVal = select.value;
+    const sortedWards = Array.from(wardSet).sort();
+    select.innerHTML = `<option value="ALL">All Wards (${sortedWards.length})</option>` +
+      sortedWards.map(w => `<option value="${w}">${w}</option>`).join('');
+    if (sortedWards.includes(prevVal)) select.value = prevVal;
   }
 
   async function loadReports() {
@@ -248,7 +322,8 @@
     try {
       const res = await fetch(`${FIREBASE_URL}/reports.json`);
       const data = await res.json();
-      reports = data ? Object.values(data).sort((a, b) => b.timestamp - a.timestamp) : [];
+      allReports = data ? Object.values(data).sort((a, b) => b.timestamp - a.timestamp) : [];
+      buildPatientList();
       syncEl.innerText = 'Live Firebase Sync Active';
     } catch (e) {
       syncEl.innerText = 'Connection error — pull to refresh';
@@ -256,57 +331,90 @@
     renderFeed();
   }
 
-  function getFiltered() {
-    const q = document.getElementById('searchInput').value.toLowerCase();
-    return reports.filter(r => {
-      if (activeFilter !== 'ALL' && r.department !== activeFilter) return false;
+  function getFilteredPatients() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const wardVal = document.getElementById('wardFilter').value;
+
+    return allPatients.filter(p => {
+      if (activeDept !== 'ALL' && p._department !== activeDept) return false;
+      if (wardVal !== 'ALL' && (p.Ward || '').toUpperCase() !== wardVal) return false;
       if (!q) return true;
-      return JSON.stringify(r).toLowerCase().includes(q);
+
+      const haystack = [
+        p.Name, p.Ward, p.No, p.Invest, p.Other,
+        p.Hb, p.Total_Count, p.Poly, p.Platelet_Count,
+        p.Bilirubin, p.SGOT_SGPT, p.Urea_Creat, p.Electrolytes,
+        p._uploader
+      ].filter(Boolean).join(' ').toLowerCase();
+
+      return haystack.includes(q);
     });
+  }
+
+  function valBox(label, value) {
+    if (!value || value === '-') return '';
+    return `<div class="val-item"><span class="val-label">${label}</span><span class="val-num">${value}</span></div>`;
   }
 
   function renderFeed() {
     const feed = document.getElementById('feed');
-    const filtered = getFiltered();
+    const countBar = document.getElementById('countBar');
+    const filtered = getFilteredPatients();
+
+    countBar.innerText = filtered.length
+      ? `Showing ${filtered.length} patient ${filtered.length === 1 ? 'entry' : 'entries'}`
+      : '';
 
     if (!filtered.length) {
-      feed.innerHTML = `<div class="empty">No lab reports yet. Tap <b>+ Upload Photo</b> to post today's register.</div>`;
+      feed.innerHTML = `<div class="empty">No matching patient entries found.</div>`;
       return;
     }
 
-    feed.innerHTML = filtered.map((r, idx) => {
-      const badgeClass = r.department === 'Pathology' ? 'badge-patho' : 'badge-biochem';
-      const cols = r.department === 'Pathology' ? PATHO_COLS : BIOCHEM_COLS;
-      const rows = r.rows || [];
+    feed.innerHTML = filtered.map((p, idx) => {
+      const badgeClass = p._department === 'Pathology' ? 'badge-patho' : 'badge-biochem';
 
-      const tableHtml = rows.length
-        ? `<div class="table-wrap"><table>
-            <thead><tr>${cols.map(c => `<th>${c.label}</th>`).join('')}</tr></thead>
-            <tbody>${rows.map(row => `<tr>${cols.map(c => {
-              const cls = c.key === 'Name' ? 'class="name-col"' : (c.key === 'Other' ? 'class="extra-col"' : '');
-              return `<td ${cls}>${row[c.key] || '-'}</td>`;
-            }).join('')}</tr>`).join('')}</tbody>
-          </table></div>`
-        : `<p class="meta">No rows parsed. Tap View Photo to check.</p>`;
+      const valuesHtml = p._department === 'Pathology'
+        ? [
+            valBox('Invest', p.Invest),
+            valBox('Hb gms%', p.Hb),
+            valBox('Total Count', p.Total_Count),
+            valBox('Poly', p.Poly),
+            valBox('Platelet', p.Platelet_Count),
+            valBox('PT / BG / HCT / ESR', p.Other)
+          ].join('')
+        : [
+            valBox('Bilirubin', p.Bilirubin),
+            valBox('SGOT / SGPT', p.SGOT_SGPT),
+            valBox('Urea / Creat', p.Urea_Creat),
+            valBox('Electrolytes', p.Electrolytes)
+          ].join('');
+
+      const noPrefix = p.No ? `#${p.No} • ` : '';
+      const wardBadge = p.Ward ? `<span class="ward-tag">${p.Ward}</span>` : '';
+      const asBadge = p.A_S ? `<span class="ward-tag" style="background:#f1f5f9;color:#334155;">${p.A_S}</span>` : '';
 
       return `
-        <div class="card">
-          <div class="card-header">
+        <div class="patient-card">
+          <div class="card-top">
             <div>
-              <span class="badge ${badgeClass}">${r.department}</span>
-              <div class="meta"><b>${r.slot}</b> • ${r.date} • By ${r.uploader || 'Intern'}</div>
+              <div class="patient-name">${noPrefix}${p.Name || 'Unknown Patient'}</div>
+              <div>${wardBadge}${asBadge}</div>
             </div>
-            ${r.imageData ? `<button class="photo-btn" onclick="viewPhoto(${idx})">View Photo</button>` : ''}
+            <span class="dept-tag ${badgeClass}">${p._department}</span>
           </div>
-          ${tableHtml}
+          <div class="values-grid">${valuesHtml}</div>
+          <div class="card-footer">
+            <div class="meta"><b>${p._slot || ''}</b> • ${p._date || ''} • By ${p._uploader}</div>
+            ${p._imageData ? `<button class="photo-btn" onclick="viewPhoto(${idx})">View Photo</button>` : ''}
+          </div>
         </div>
       `;
     }).join('');
   }
 
   function viewPhoto(idx) {
-    const filtered = getFiltered();
-    document.getElementById('previewImg').src = filtered[idx].imageData;
+    const filtered = getFilteredPatients();
+    document.getElementById('previewImg').src = filtered[idx]._imageData;
     openModal('photoModal');
   }
 
@@ -354,16 +462,18 @@
 
       const prompt = dept === 'Pathology'
         ? `Transcribe this handwritten GMC Miraj Hematology/Pathology register photo into a JSON array of objects.
-Use these exact keys in order:
+Use these exact keys:
 "No", "Ward", "A_S", "Name", "Invest", "Hb", "Total_Count", "Poly", "Platelet_Count", "Other".
 Rules:
-- If Ward or A/S has ditto marks (-||- or "), fill in the value from the row directly above.
+- NEVER output ditto marks like -||-, ||, or ". Whenever a Ward or A/S cell has two vertical lines or ditto marks, repeat the exact actual Ward name (e.g., MMW-I, ANC B) or A/S from the row directly above it.
 - Put extra sub-row tests (like PT/INR, BG / blood group, HCT, ESR, HPLC) into "Other".
 - Return ONLY a valid JSON array, no markdown or extra text.`
         : `Transcribe this handwritten hospital Biochemistry register photo into a JSON array of objects.
-Use these exact keys in order:
+Use these exact keys:
 "Ward", "Name", "Bilirubin", "SGOT_SGPT", "Urea_Creat", "Electrolytes".
-Return ONLY a valid JSON array, no markdown or extra text.`;
+Rules:
+- NEVER output ditto marks like -||-, ||, or ". Always repeat the exact actual Ward name from the row directly above it.
+- Return ONLY a valid JSON array, no markdown or extra text.`;
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
       const res = await fetch(endpoint, {
@@ -384,7 +494,7 @@ Return ONLY a valid JSON array, no markdown or extra text.`;
 
       let rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
       rawText = rawText.replace(/```json|```/g, '').trim();
-      const rows = JSON.parse(rawText);
+      const rows = normalizeRows(JSON.parse(rawText));
 
       const newReport = {
         id: 'rep_' + Date.now(),
