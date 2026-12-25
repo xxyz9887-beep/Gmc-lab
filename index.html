@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GMC Miraj Lab Tracker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 100px; } /* Extra space to avoid Netlify badge overlap */
+    
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; color: var(--primary-dark); }
+    header span { font-size: 0.75rem; color: var(--muted); display: block; }
+    .icon-btn {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 11px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+
+    /* Filters & Search */
+    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .search-box {
+      width: 100%; padding: 11px 14px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.95rem; background: var(--card);
+    }
+    .pill-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .pill {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--card); font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 8px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem;
+      font-weight: 700; text-transform: uppercase;
+    }
+    .badge-patho { background: #e0f2fe; color: #0369a1; }
+    .badge-biochem { background: #dcfce7; color: #166534; }
+    .meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
+    th { background: #f8fafc; font-weight: 600; color: #334155; }
+    
+    .photo-btn {
+      background: #f1f5f9; border: 1px solid var(--border); color: var(--primary-dark);
+      padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* Floating Upload Button (shifted up slightly above Netlify badge) */
+    .fab {
+      position: fixed; bottom: 56px; right: 18px;
+      background: var(--primary); color: white; border: none; border-radius: 50px;
+      padding: 13px 20px; font-size: 0.95rem; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(2,132,199,0.4); cursor: pointer; z-index: 30;
+    }
+
+    /* Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      z-index: 50; justify-content: center; align-items: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); border-radius: 14px; width: 100%; max-width: 480px;
+      max-height: 90vh; overflow-y: auto; padding: 18px;
+    }
+    .modal h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;
+    }
+    .btn {
+      width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 700;
+      font-size: 0.92rem; cursor: pointer; background: var(--primary); color: white;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); margin-top: 8px; }
+    .status { font-size: 0.82rem; margin-top: 8px; color: var(--primary-dark); font-weight: 500; }
+    .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>GMC Miraj Lab Feed</h1>
+    <span id="syncStatus">Local mode (add Firebase URL in Setup)</span>
+  </div>
+  <button class="icon-btn" onclick="openModal('settingsModal')">Setup</button>
+</header>
+
+<div class="container">
+  <div class="controls">
+    <input type="text" id="searchInput" class="search-box" placeholder="Search patient name, ward, or lab value..." oninput="renderFeed()" />
+    <div class="pill-row">
+      <button class="pill active" onclick="setFilter('ALL', this)">All Labs</button>
+      <button class="pill" onclick="setFilter('Pathology', this)">Pathology (CBC / PT-INR)</button>
+      <button class="pill" onclick="setFilter('Biochemistry', this)">Biochemistry (LFT / RFT)</button>
+    </div>
+  </div>
+  <div id="feed"></div>
+</div>
+
+<button class="fab" onclick="openModal('uploadModal')">+ Upload Register Photo</button>
+
+<!-- Upload Modal -->
+<div class="modal-bg" id="uploadModal">
+  <div class="modal">
+    <h2>Transcribe Lab Register</h2>
+    <div class="form-group">
+      <label>Department</label>
+      <select id="deptInput">
+        <option value="Pathology">Pathology (CBC / PT-INR)</option>
+        <option value="Biochemistry">Biochemistry (LFT / RFT / Electrolytes)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Time Slot (e.g., 10:00 AM Round)</label>
+      <input type="text" id="slotInput" placeholder="e.g., 10:00 AM" />
+    </div>
+    <div class="form-group">
+      <label>Uploaded By (Intern Name)</label>
+      <input type="text" id="uploaderInput" placeholder="e.g., Dr. Vardhan" />
+    </div>
+    <div class="form-group">
+      <label>Register Photo (Camera or Gallery)</label>
+      <input type="file" id="photoInput" accept="image/*"  />
+    </div>
+    <button class="btn" id="transcribeBtn" onclick="processAndUpload()">Transcribe with AI & Post</button>
+    <button class="btn btn-secondary" onclick="closeModal('uploadModal')">Cancel</button>
+    <div class="status" id="uploadStatus"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h2>Setup (Saved on This Phone)</h2>
+    <div class="form-group">
+      <label>Gemini API Key (Free from Google AI Studio)</label>
+      <input type="password" id="apiKeyInput" placeholder="AIza..." />
+    </div>
+    <div class="form-group">
+      <label>Firebase Realtime DB URL (Optional for live team sync)</label>
+      <input type="text" id="fbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+      <small style="color:#64748b; font-size:0.74rem; display:block; margin-top:4px;">
+        Leave blank to test locally. For all interns to share reports live, paste your Firebase Realtime Database URL (with test-mode read/write rules enabled).
+      </small>
+    </div>
+    <button class="btn" onclick="saveSettings()">Save Settings</button>
+    <button class="btn btn-secondary" onclick="closeModal('settingsModal')">Close</button>
+  </div>
+</div>
+
+<!-- Image Preview Modal -->
+<div class="modal-bg" id="photoModal" onclick="closeModal('photoModal')">
+  <div class="modal" style="max-width:95vw; padding:10px;" onclick="event.stopPropagation()">
+    <img id="previewImg" src="" style="width:100%; border-radius:8px;" />
+    <button class="btn btn-secondary" onclick="closeModal('photoModal')">Close Photo</button>
+  </div>
+</div>
+
+<script>
+  let reports = [];
+  let activeFilter = 'ALL';
+
+  function getSettings() {
+    return {
+      apiKey: localStorage.getItem('gmc_api_key') || '',
+      fbUrl: (localStorage.getItem('gmc_fb_url') || '').replace(/\/+$/, '')
+    };
+  }
+
+  function saveSettings() {
+    localStorage.setItem('gmc_api_key', document.getElementById('apiKeyInput').value.trim());
+    localStorage.setItem('gmc_fb_url', document.getElementById('fbUrlInput').value.trim());
+    closeModal('settingsModal');
+    loadReports();
+  }
+
+  function openModal(id) {
+    if (id === 'settingsModal') {
+      const s = getSettings();
+      document.getElementById('apiKeyInput').value = s.apiKey;
+      document.getElementById('fbUrlInput').value = s.fbUrl;
+    }
+    if (id === 'uploadModal') {
+      const now = new Date();
+      document.getElementById('slotInput').value = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('uploadStatus').innerText = '';
+    }
+    document.getElementById(id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function setFilter(val, el) {
+    activeFilter = val;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    renderFeed();
+  }
+
+  async function loadReports() {
+    const { fbUrl } = getSettings();
+    const syncEl = document.getElementById('syncStatus');
+    if (fbUrl) {
+      syncEl.innerText = 'Live Firebase Sync Active';
+      try {
+        const res = await fetch(`${fbUrl}/reports.json`);
+        const data = await res.json();
+        reports = data ? Object.values(data).sort((a,b) => b.timestamp - a.timestamp) : [];
+      } catch (e) {
+        syncEl.innerText = 'Firebase error — showing local';
+        reports = JSON.parse(localStorage.getItem('gmc_reports') || '[]');
+      }
+    } else {
+      syncEl.innerText = 'Local mode (add Firebase URL in Setup)';
+      reports = JSON.parse(localStorage.getItem('gmc_reports') || '[]');
+    }
+    renderFeed();
+  }
+
+  function renderFeed() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const feed = document.getElementById('feed');
+    const filtered = reports.filter(r => {
+      if (activeFilter !== 'ALL' && r.department !== activeFilter) return false;
+      if (!q) return true;
+      return JSON.stringify(r).toLowerCase().includes(q);
+    });
+
+    if (!filtered.length) {
+      feed.innerHTML = `<div class="empty">No lab reports yet. Tap <b>+ Upload Register Photo</b> to transcribe today's register.</div>`;
+      return;
+    }
+
+    feed.innerHTML = filtered.map((r, idx) => {
+      const badgeClass = r.department === 'Pathology' ? 'badge-patho' : 'badge-biochem';
+      const rows = r.rows || [];
+      const headers = rows.length ? Object.keys(rows[0]) : [];
+      const tableHtml = rows.length
+        ? `<div class="table-wrap"><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${headers.map(h => `<td>${row[h] ?? '-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+        : `<p class="meta">No rows parsed. Check original photo.</p>`;
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="badge ${badgeClass}">${r.department}</span>
+              <div class="meta"><b>${r.slot}</b> • ${r.date} • By ${r.uploader || 'Intern'}</div>
+            </div>
+            ${r.imageData ? `<button class="photo-btn" onclick="viewPhoto(${idx})">View Photo</button>` : ''}
+          </div>
+          ${tableHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function viewPhoto(idx) {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = reports.filter(r => (activeFilter === 'ALL' || r.department === activeFilter) && (!q || JSON.stringify(r).toLowerCase().includes(q)));
+    document.getElementById('previewImg').src = filtered[idx].imageData;
+    openModal('photoModal');
+  }
+
+  function compressImage(file, maxWidth = 1100, quality = 0.72) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function processAndUpload() {
+    const { apiKey, fbUrl } = getSettings();
+    const status = document.getElementById('uploadStatus');
+    const fileInput = document.getElementById('photoInput');
+    const btn = document.getElementById('transcribeBtn');
+
+    if (!apiKey) {
+      status.innerText = 'Please add your Gemini API Key in Setup first.';
+      return;
+    }
+    if (!fileInput.files.length) {
+      status.innerText = 'Please select or capture a register photo.';
+      return;
+    }
+
+    btn.disabled = true;
+    status.innerText = 'Compressing photo & transcribing with Gemini AI...';
+
+    try {
+      const dataUrl = await compressImage(fileInput.files[0]);
+      const base64Data = dataUrl.split(',')[1];
+      const dept = document.getElementById('deptInput').value;
+
+      const prompt = dept === 'Pathology'
+        ? `Transcribe this handwritten hospital Pathology register photo into a JSON array of objects. Use keys: "Ward", "Patient", "Hb", "TLC", "Plt", "PT_INR". Return ONLY valid JSON array, no markdown.`
+        : `Transcribe this handwritten hospital Biochemistry register photo into a JSON array of objects. Use keys: "Ward", "Patient", "Bilirubin", "SGOT_SGPT", "Urea_Creat", "Electrolytes". Return ONLY valid JSON array, no markdown.`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+            ]
+          }]
+        })
+      });
+
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || 'Gemini API error');
+
+      let rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      rawText = rawText.replace(/```json|```/g, '').trim();
+      const rows = JSON.parse(rawText);
+
+      const newReport = {
+        id: 'rep_' + Date.now(),
+        timestamp: Date.now(),
+        date: new Date().toLocaleDateString('en-IN'),
+        slot: document.getElementById('slotInput').value.trim(),
+        department: dept,
+        uploader: document.getElementById('uploaderInput').value.trim() || 'Intern',
+        rows,
+        imageData: dataUrl
+      };
+
+      if (fbUrl) {
+        await fetch(`${fbUrl}/reports/${newReport.id}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newReport)
+        });
+      } else {
+        reports.unshift(newReport);
+        localStorage.setItem('gmc_reports', JSON.stringify(reports));
+      }
+
+      status.innerText = 'Uploaded successfully!';
+      await loadReports();
+      setTimeout(() => closeModal('uploadModal'), 600);
+    } catch (err) {
+      status.innerText = 'Error: ' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  loadReports();
+</script>
+</body>
+</html>
