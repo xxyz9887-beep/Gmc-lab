@@ -78,12 +78,12 @@
     }
     .select-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
     }
     .filter-select {
-      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.83rem; font-weight: 600;
+      width: 100%; padding: 9px 8px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.8rem; font-weight: 600;
       background: var(--card); color: var(--text);
     }
     .pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
@@ -239,8 +239,11 @@
       </select>
       <select id="registerFilter" class="filter-select" onchange="renderFeed()">
         <option value="ALL">All Registers</option>
-        <option value="Indoor">Indoor (8AM–6PM)</option>
-        <option value="Emergency">Emergency (6PM–8AM)</option>
+        <option value="Indoor">Indoor</option>
+        <option value="Emergency">Emergency</option>
+      </select>
+      <select id="dateFilter" class="filter-select" onchange="renderFeed()">
+        <option value="ALL">All Dates</option>
       </select>
     </div>
     <div class="pill-row">
@@ -353,7 +356,6 @@
       const now = new Date();
       const hour = now.getHours();
       document.getElementById('slotInput').value = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      // Auto-select Indoor (8:00–17:59) or Emergency (18:00–7:59)
       document.getElementById('registerTypeInput').value = (hour >= 8 && hour < 18) ? 'Indoor' : 'Emergency';
       document.getElementById('uploadStatus').innerText = '';
       toggleRegisterField();
@@ -379,7 +381,6 @@
     return /^[-_=~"'\s|\/\\]+$/.test(s);
   }
 
-  // Strictly maps raw ward text to the 10 GMC Miraj wards and strips 1, 2, I, II, A, B
   function normalizeWardName(raw) {
     if (!raw) return '';
     const s = String(raw).toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -395,7 +396,6 @@
     if (s.includes('ANTENATAL') || s.includes('ANC')) return 'ANC';
     if (s.includes('POSTNATAL') || s.includes('PNC')) return 'PNC';
     if (s.includes('ORTHO') || s.includes('MOW')) return 'MOW';
-    // Fallback: remove trailing numbers/roman numerals
     return s.replace(/\s*(I+|IV|[0-9]+|[A-B])$/, '').trim();
   }
 
@@ -427,11 +427,13 @@
 
   function buildPatientList() {
     allPatients = [];
+    const dateSet = new Set();
     const entries = Object.entries(allReportsMap)
       .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
 
     entries.forEach(([repKey, rep]) => {
       if (!rep || !Array.isArray(rep.rows)) return;
+      if (rep.date) dateSet.add(rep.date);
       const cleanedRows = normalizeRows(rep.rows);
       cleanedRows.forEach((row, rowIndex) => {
         if (row._deleted) return;
@@ -450,11 +452,18 @@
       });
     });
 
-    const select = document.getElementById('wardFilter');
-    const prevVal = select.value;
-    select.innerHTML = `<option value="ALL">All Wards</option>` +
+    const wardSelect = document.getElementById('wardFilter');
+    const prevWard = wardSelect.value;
+    wardSelect.innerHTML = `<option value="ALL">All Wards</option>` +
       ALLOWED_WARDS.map(w => `<option value="${w}">${w}</option>`).join('');
-    if (ALLOWED_WARDS.includes(prevVal)) select.value = prevVal;
+    if (ALLOWED_WARDS.includes(prevWard)) wardSelect.value = prevWard;
+
+    const dateSelect = document.getElementById('dateFilter');
+    const prevDate = dateSelect.value;
+    const dates = Array.from(dateSet);
+    dateSelect.innerHTML = `<option value="ALL">All Dates</option>` +
+      dates.map(d => `<option value="${d}">${d}</option>`).join('');
+    if (dates.includes(prevDate)) dateSelect.value = prevDate;
   }
 
   async function loadReports() {
@@ -475,15 +484,17 @@
     const q = document.getElementById('searchInput').value.trim().toLowerCase();
     const wardVal = document.getElementById('wardFilter').value;
     const regVal = document.getElementById('registerFilter').value;
+    const dateVal = document.getElementById('dateFilter').value;
 
     return allPatients.filter(p => {
       if (activeDept !== 'ALL' && p._department !== activeDept) return false;
       if (wardVal !== 'ALL' && (p.Ward || '').toUpperCase() !== wardVal) return false;
       if (regVal !== 'ALL' && p._registerType !== regVal) return false;
+      if (dateVal !== 'ALL' && p._date !== dateVal) return false;
       if (!q) return true;
 
       const haystack = [
-        p.Name, p.Ward, p.No, p.Invest, p.Other, p._registerType,
+        p.Name, p.Ward, p.No, p.Invest, p.Other, p._registerType, p._date,
         p.Hb, p.Total_Count, p.Poly, p.Platelet_Count,
         p.Bilirubin, p.SGOT_SGPT, p.Urea_Creat, p.Electrolytes,
         p._uploader
