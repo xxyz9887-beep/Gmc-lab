@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GMC Miraj Lab Feed</title>
+  <title>GMC Miraj / PVPGH Sangli Lab Feed</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -15,6 +15,8 @@
       --emergency-soft: #fee2e2;
       --indoor: #0369a1;
       --indoor-soft: #e0f2fe;
+      --sangli: #7c3aed;
+      --sangli-soft: #ede9fe;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -44,6 +46,36 @@
     }
 
     .container { max-width: 820px; margin: 0 auto; padding: 12px; }
+
+    /* Parent Hospital Filter */
+    .hospital-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #cbd5e1;
+      padding: 4px;
+      border-radius: 13px;
+      margin-bottom: 10px;
+    }
+    .hospital-tab {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .hospital-tab.active {
+      background: var(--card);
+      color: #0369a1;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+    .hospital-tab.active.sangli {
+      color: var(--sangli);
+    }
 
     /* View Switcher */
     .view-tabs {
@@ -111,6 +143,8 @@
     .card-title { font-size: 1.02rem; font-weight: 800; color: #0f172a; line-height: 1.25; margin-bottom: 6px; }
     .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
     .tag { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .tag-hosp-miraj { background: #e0f2fe; color: #0369a1; }
+    .tag-hosp-sangli { background: var(--sangli-soft); color: var(--sangli); }
     .tag-ward { background: #e0f2fe; color: #0369a1; }
     .tag-as { background: #f1f5f9; color: #334155; }
     .tag-dept-patho { background: #dbeafe; color: #1e40af; }
@@ -166,6 +200,11 @@
     }
     .compact-row:last-child { border-bottom: none; }
     .compact-row.emergency { background: #fff5f5; }
+    .c-hosp {
+      font-size: 0.64rem; font-weight: 800; padding: 2px 5px; border-radius: 4px;
+    }
+    .c-hosp-miraj { background: #e0f2fe; color: #0369a1; }
+    .c-hosp-sangli { background: var(--sangli-soft); color: var(--sangli); }
     .c-ward {
       background: #e0f2fe; color: #0369a1; font-weight: 800;
       padding: 2px 6px; border-radius: 5px; font-size: 0.68rem; min-width: 44px; text-align: center;
@@ -219,13 +258,20 @@
 
 <header>
   <div>
-    <h1>GMC Miraj Lab Feed</h1>
+    <h1 id="headerTitle">GMC Miraj & PVPGH Sangli</h1>
     <span id="syncStatus">Connecting to live ward feed...</span>
   </div>
   <button class="icon-btn" onclick="openModal('settingsModal')">Key</button>
 </header>
 
 <div class="container">
+  <!-- Parent Hospital Filter -->
+  <div class="hospital-bar">
+    <button class="hospital-tab active" id="hospAll" onclick="setHospitalFilter('ALL')">All Hospitals</button>
+    <button class="hospital-tab" id="hospMiraj" onclick="setHospitalFilter('Miraj')">GMC Miraj</button>
+    <button class="hospital-tab sangli" id="hospSangli" onclick="setHospitalFilter('Sangli')">PVPGH Sangli</button>
+  </div>
+
   <div class="view-tabs">
     <button class="view-tab active" id="tabCards" onclick="setViewMode('cards')">Card View</button>
     <button class="view-tab" id="tabCompact" onclick="setViewMode('compact')">Compact One-Line</button>
@@ -262,6 +308,13 @@
 <div class="modal-bg" id="uploadModal">
   <div class="modal">
     <h2>Upload Lab Register (3+ Photos)</h2>
+    <div class="form-group">
+      <label>Hospital</label>
+      <select id="hospitalInput">
+        <option value="Miraj">GMC Miraj</option>
+        <option value="Sangli">PVPGH Sangli</option>
+      </select>
+    </div>
     <div class="form-group">
       <label>Department</label>
       <select id="deptInput" onchange="toggleRegisterField()">
@@ -324,6 +377,7 @@
 
   let allReportsMap = {};
   let allPatients = [];
+  let activeHospital = 'ALL';
   let activeDept = 'ALL';
   let viewMode = 'cards';
 
@@ -339,6 +393,20 @@
   function toggleRegisterField() {
     const dept = document.getElementById('deptInput').value;
     document.getElementById('registerGroup').style.display = dept === 'Pathology' ? 'block' : 'none';
+  }
+
+  function setHospitalFilter(hosp) {
+    activeHospital = hosp;
+    document.getElementById('hospAll').classList.toggle('active', hosp === 'ALL');
+    document.getElementById('hospMiraj').classList.toggle('active', hosp === 'Miraj');
+    document.getElementById('hospSangli').classList.toggle('active', hosp === 'Sangli');
+
+    const titleEl = document.getElementById('headerTitle');
+    if (hosp === 'Miraj') titleEl.innerText = 'GMC Miraj Lab Feed';
+    else if (hosp === 'Sangli') titleEl.innerText = 'PVPGH Sangli Lab Feed';
+    else titleEl.innerText = 'GMC Miraj & PVPGH Sangli';
+
+    renderFeed();
   }
 
   function setViewMode(mode) {
@@ -357,6 +425,7 @@
       const hour = now.getHours();
       document.getElementById('slotInput').value = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       document.getElementById('registerTypeInput').value = (hour >= 8 && hour < 18) ? 'Indoor' : 'Emergency';
+      document.getElementById('hospitalInput').value = (activeHospital === 'Sangli') ? 'Sangli' : 'Miraj';
       document.getElementById('uploadStatus').innerText = '';
       toggleRegisterField();
     }
@@ -422,8 +491,7 @@
 
       clean.Name = (clean.Name || clean['Name of Patient'] || clean.Patient || '').toString().trim();
 
-      // Safety fix: if Platelet_Count is empty and Other looks like a lakh value (e.g., 1.2, 3.4, 2.5L, 1.6 lakh),
-      // automatically move it into Platelet_Count and remove it from Other.
+      // Safety fix: move standalone lakh values from Other into Platelet_Count if empty
       const plt = String(clean.Platelet_Count ?? '').trim();
       const other = String(clean.Other ?? '').trim();
       const isEmptyPlt = !plt || plt === '-' || plt === '--';
@@ -447,12 +515,14 @@
       if (!rep || !Array.isArray(rep.rows)) return;
       if (rep.date) dateSet.add(rep.date);
       const cleanedRows = normalizeRows(rep.rows);
+      const hosp = rep.hospital === 'Sangli' ? 'Sangli' : 'Miraj';
       cleanedRows.forEach((row, rowIndex) => {
         if (row._deleted) return;
         allPatients.push({
           ...row,
           _repKey: repKey,
           _rowIndex: rowIndex,
+          _hospital: hosp,
           _department: rep.department || 'Pathology',
           _registerType: rep.registerType || (rep.department === 'Pathology' ? 'Indoor' : ''),
           _date: rep.date || '',
@@ -499,6 +569,7 @@
     const dateVal = document.getElementById('dateFilter').value;
 
     return allPatients.filter(p => {
+      if (activeHospital !== 'ALL' && p._hospital !== activeHospital) return false;
       if (activeDept !== 'ALL' && p._department !== activeDept) return false;
       if (wardVal !== 'ALL' && (p.Ward || '').toUpperCase() !== wardVal) return false;
       if (regVal !== 'ALL' && p._registerType !== regVal) return false;
@@ -506,6 +577,7 @@
       if (!q) return true;
 
       const haystack = [
+        p._hospital === 'Sangli' ? 'PVPGH Sangli' : 'GMC Miraj',
         p.Name, p.Ward, p.No, p.Invest, p.Other, p._registerType, p._date,
         p.Hb, p.Total_Count, p.Poly, p.Platelet_Count,
         p.Bilirubin, p.SGOT_SGPT, p.Urea_Creat, p.Electrolytes,
@@ -524,6 +596,10 @@
   function renderCompact(filtered) {
     return `<div class="compact-list">` + filtered.map((p, idx) => {
       const isEm = p._registerType === 'Emergency';
+      const isSangli = p._hospital === 'Sangli';
+      const hospBadge = activeHospital === 'ALL'
+        ? `<span class="c-hosp ${isSangli ? 'c-hosp-sangli' : 'c-hosp-miraj'}">${isSangli ? 'SNG' : 'MRJ'}</span>`
+        : '';
       const regBadge = p._department === 'Pathology'
         ? `<span class="c-reg ${isEm ? 'c-reg-em' : 'c-reg-in'}">${isEm ? 'EM' : 'IN'}</span>`
         : '';
@@ -545,6 +621,7 @@
 
       return `
         <div class="compact-row ${isEm ? 'emergency' : ''}">
+          ${hospBadge}
           <span class="c-ward">${p.Ward || '-'}</span>
           ${regBadge}
           <span class="c-name">${p.No ? '#' + p.No + ' ' : ''}${p.Name || 'Unknown'}</span>
@@ -560,12 +637,18 @@
     const countBar = document.getElementById('countBar');
     const filtered = getFilteredPatients();
 
+    const hospLabel = activeHospital === 'Miraj'
+      ? ' in GMC Miraj'
+      : activeHospital === 'Sangli'
+        ? ' in PVPGH Sangli'
+        : '';
+
     countBar.innerText = filtered.length
-      ? `Showing ${filtered.length} patient ${filtered.length === 1 ? 'entry' : 'entries'}`
+      ? `Showing ${filtered.length} patient ${filtered.length === 1 ? 'entry' : 'entries'}${hospLabel}`
       : '';
 
     if (!filtered.length) {
-      feed.innerHTML = `<div class="empty">No matching patient entries found.</div>`;
+      feed.innerHTML = `<div class="empty">No matching patient entries found${hospLabel}.</div>`;
       return;
     }
 
@@ -577,6 +660,7 @@
     feed.innerHTML = filtered.map((p, idx) => {
       const isBiochem = p._department === 'Biochemistry';
       const isEm = p._registerType === 'Emergency';
+      const isSangli = p._hospital === 'Sangli';
       const deptLabel = isBiochem
         ? `Biochemistry${p.Invest ? ' · ' + p.Invest : ''}`
         : `Pathology${p.Invest ? ' · ' + p.Invest : ''}`;
@@ -596,6 +680,9 @@
           ].join('');
 
       const noPrefix = p.No ? `#${p.No} · ` : '';
+      const hospTag = activeHospital === 'ALL'
+        ? `<span class="tag ${isSangli ? 'tag-hosp-sangli' : 'tag-hosp-miraj'}">${isSangli ? 'PVPGH Sangli' : 'GMC Miraj'}</span>`
+        : '';
       const wardTag = p.Ward ? `<span class="tag tag-ward">${p.Ward}</span>` : '';
       const asTag = p.A_S ? `<span class="tag tag-as">${p.A_S}</span>` : '';
       const deptTag = `<span class="tag ${isBiochem ? 'tag-dept-biochem' : 'tag-dept-patho'}">${deptLabel}</span>`;
@@ -607,7 +694,7 @@
       return `
         <div class="patient-card ${isBiochem ? 'biochem' : (isEm ? 'emergency' : '')}">
           <div class="card-title">${noPrefix}${p.Name || 'Unknown Patient'}</div>
-          <div class="tag-row">${wardTag}${asTag}${regTag}${deptTag}</div>
+          <div class="tag-row">${hospTag}${wardTag}${asTag}${regTag}${deptTag}</div>
           ${pillsHtml ? `<div class="values-row">${pillsHtml}</div>` : ''}
           ${otherHtml}
           <div class="card-footer">
@@ -694,13 +781,15 @@
     }
 
     btn.disabled = true;
+    const hospital = document.getElementById('hospitalInput').value;
     const dept = document.getElementById('deptInput').value;
     const regType = dept === 'Pathology' ? document.getElementById('registerTypeInput').value : '';
     const slot = document.getElementById('slotInput').value.trim();
     const uploader = document.getElementById('uploaderInput').value.trim() || 'Intern';
+    const hospitalName = hospital === 'Sangli' ? 'PVPGH Sangli' : 'GMC Miraj';
 
     const prompt = dept === 'Pathology'
-      ? `Transcribe this handwritten GMC Miraj Hematology/Pathology register photo into a JSON array of objects.
+      ? `Transcribe this handwritten ${hospitalName} Hematology/Pathology register photo into a JSON array of objects.
 Use these exact keys:
 "No", "Ward", "A_S", "Name", "Invest", "Hb", "Total_Count", "Poly", "Platelet_Count", "Other".
 Rules:
@@ -710,7 +799,7 @@ Rules:
 - IMPORTANT for Platelet_Count: The LAST (rightmost) numeric column in the Pathology register is ALWAYS the platelet count. When written as a short decimal (like 1.2, 3.4, 2.5, 0.8, 1.6), that means it is in LAKHS—ALWAYS put it in "Platelet_Count", NEVER in "Other". Also put values written in thousands (like 87000, 50000) in "Platelet_Count".
 - Only put extra sub-row tests (like PT/INR, BG / blood group, HCT, ESR, HPLC) into "Other".
 - Return ONLY a valid JSON array, no markdown or extra text.`
-      : `Transcribe this handwritten hospital Biochemistry register photo into a JSON array of objects.
+      : `Transcribe this handwritten ${hospitalName} Biochemistry register photo into a JSON array of objects.
 Use these exact keys:
 "Ward", "Name", "Bilirubin", "SGOT_SGPT", "Urea_Creat", "Electrolytes".
 Rules:
@@ -752,6 +841,7 @@ Rules:
           id: 'rep_' + Date.now() + '_' + i,
           timestamp: Date.now(),
           date: new Date().toLocaleDateString('en-IN'),
+          hospital,
           slot,
           department: dept,
           registerType: regType,
@@ -769,7 +859,7 @@ Rules:
         successCount++;
       }
 
-      status.innerText = `Posted ${successCount} of ${files.length} photos!`;
+      status.innerText = `Posted ${successCount} of ${files.length} photos to ${hospitalName}!`;
       fileInput.value = '';
       await loadReports();
       setTimeout(() => closeModal('uploadModal'), 700);
