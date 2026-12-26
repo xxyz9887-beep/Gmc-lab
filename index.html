@@ -421,6 +421,18 @@
       }
 
       clean.Name = (clean.Name || clean['Name of Patient'] || clean.Patient || '').toString().trim();
+
+      // Safety fix: if Platelet_Count is empty and Other looks like a lakh value (e.g., 1.2, 3.4, 2.5L, 1.6 lakh),
+      // automatically move it into Platelet_Count and remove it from Other.
+      const plt = String(clean.Platelet_Count ?? '').trim();
+      const other = String(clean.Other ?? '').trim();
+      const isEmptyPlt = !plt || plt === '-' || plt === '--';
+      const lakhMatch = other.match(/^(\d{1,2}\.\d{1,2}|\d{1,2})\s*(l|lac|lakh|lakhs)?$/i);
+      if (isEmptyPlt && lakhMatch) {
+        clean.Platelet_Count = lakhMatch[1];
+        clean.Other = '';
+      }
+
       return clean;
     });
   }
@@ -695,7 +707,8 @@ Rules:
 - Map Ward strictly to ONLY one of: MICU, SICU, MMW, FMW, FSW, MOW, PICU, NICU, ANC, PNC.
 - Remove any numbers, Roman numerals, or letters attached to wards (e.g., MMW-I -> MMW, FMW-II -> FMW, ANC 1 -> ANC, ANC B -> ANC).
 - NEVER output ditto marks like -||-, ||, or ". Repeat the actual Ward name or A/S from the row directly above.
-- Put extra sub-row tests (like PT/INR, BG / blood group, HCT, ESR, HPLC) into "Other".
+- IMPORTANT for Platelet_Count: The LAST (rightmost) numeric column in the Pathology register is ALWAYS the platelet count. When written as a short decimal (like 1.2, 3.4, 2.5, 0.8, 1.6), that means it is in LAKHS—ALWAYS put it in "Platelet_Count", NEVER in "Other". Also put values written in thousands (like 87000, 50000) in "Platelet_Count".
+- Only put extra sub-row tests (like PT/INR, BG / blood group, HCT, ESR, HPLC) into "Other".
 - Return ONLY a valid JSON array, no markdown or extra text.`
       : `Transcribe this handwritten hospital Biochemistry register photo into a JSON array of objects.
 Use these exact keys:
